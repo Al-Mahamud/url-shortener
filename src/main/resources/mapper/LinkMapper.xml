@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.urlshortener.mapper.LinkMapper">
+
+    <resultMap id="linkResult" type="com.urlshortener.domain.Link">
+        <id     property="id"        column="id"/>
+        <result property="code"      column="code"/>
+        <result property="longUrl"   column="long_url"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="expiresAt" column="expires_at"/>
+        <result property="active"    column="active"/>
+        <result property="custom"    column="custom"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, code, long_url, created_at, expires_at, active, custom
+    </sql>
+
+    <!--
+      NEXTVAL is safe to call from any number of concurrent sessions: Oracle serializes
+      access to the sequence internally and never hands the same value to two callers, even
+      across restarts or RAC instances. That guarantee is the entire foundation of Phase 2 —
+      everything else is just an encoding of a number the database promised is unique.
+    -->
+    <select id="nextId" resultType="long">
+        SELECT link_id_seq.NEXTVAL FROM dual
+    </select>
+
+    <!--
+      created_at is bound explicitly rather than left to the column's DEFAULT SYSTIMESTAMP.
+      The default would work, but the value would exist only in the database — the object we
+      hand back to the caller would still have a null createdAt until someone re-read the
+      row. Writing it from Java keeps the in-memory object and the stored row identical
+      without a second query.
+    -->
+    <insert id="insert" parameterType="com.urlshortener.domain.Link">
+        INSERT INTO link (id, code, long_url, created_at, expires_at, active, custom)
+        VALUES (#{id}, #{code}, #{longUrl}, #{createdAt}, #{expiresAt}, #{active}, #{custom})
+    </insert>
+
+    <!--
+      THE HOT-PATH QUERY.
+
+      Served by the unique index behind UQ_LINK_CODE, so it is a single-row index lookup —
+      about as cheap as a relational database gets. Phase 1 exists to show that "as cheap as
+      a database gets" is still far more expensive than not calling the database at all.
+    -->
+    <select id="findByCode" resultMap="linkResult">
+        SELECT <include refid="allColumns"/>
+        FROM link
+        WHERE code = #{code}
+    </select>
+
+    <select id="findById" resultMap="linkResult">
+        SELECT <include refid="allColumns"/>
+        FROM link
+        WHERE id = #{id}
+    </select>
+
+    <update id="deactivateByCode">
+        UPDATE link SET active = 0 WHERE code = #{code}
+    </update>
+
+    <select id="countAll" resultType="long">
+        SELECT COUNT(*) FROM link
+    </select>
+
+    <!--
+      Startup only. Deliberately unfiltered by expiry: an expired link's code still occupies
+      the keyspace, and leaving it out of the filter would be a false negative if it were
+      ever reactivated. Inactive rows are excluded because they are already gone.
+    -->
+    <select id="findAllActiveCodes" resultType="string">
+        SELECT code FROM link WHERE active = 1
+    </select>
+
+</mapper>

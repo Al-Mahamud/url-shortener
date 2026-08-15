@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.urlshortener.mapper.LinkDailyStatMapper">
+
+    <!--
+      Upsert as one atomic statement.
+
+      The obvious alternative — SELECT, then UPDATE if found else INSERT — is a race as soon
+      as more than one worker exists: both see "no row", both INSERT, one gets ORA-00001.
+      MERGE lets the database resolve that internally, and the row lock it takes is what
+      serialises concurrent increments to the same (link, day).
+    -->
+    <update id="incrementClicks">
+        MERGE INTO link_daily_stat t
+        USING (SELECT #{linkId} AS link_id, TO_DATE(#{day}, 'YYYY-MM-DD') AS day FROM dual) s
+        ON (t.link_id = s.link_id AND t.day = s.day)
+        WHEN MATCHED THEN
+            UPDATE SET t.clicks = t.clicks + #{delta}
+        WHEN NOT MATCHED THEN
+            INSERT (link_id, day, clicks) VALUES (s.link_id, s.day, #{delta})
+    </update>
+
+    <!--
+      The whole reason the rollup table exists. This reads at most one row per day in the
+      range, regardless of whether those days saw ten clicks or ten million — while the
+      equivalent query over click_event gets slower every day the product succeeds.
+    -->
+    <select id="findRange" resultType="java.util.Map">
+        SELECT TO_CHAR(day, 'YYYY-MM-DD') AS day, clicks
+        FROM link_daily_stat
+        WHERE link_id = #{linkId}
+          AND day &gt;= TO_DATE(#{from}, 'YYYY-MM-DD')
+          AND day &lt;= TO_DATE(#{to}, 'YYYY-MM-DD')
+        ORDER BY day
+    </select>
+
+    <select id="totalClicks" resultType="long">
+        SELECT NVL(SUM(clicks), 0) FROM link_daily_stat WHERE link_id = #{linkId}
+    </select>
+
+</mapper>

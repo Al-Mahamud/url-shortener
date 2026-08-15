@@ -1,0 +1,17 @@
+# Normalize to LF in the repository; let Git pick the working-copy ending per platform.
+* text=auto
+
+# Shell scripts must stay LF even when checked out on Windows. `gradlew` is executed by
+# /bin/sh on Linux and macOS, and a CRLF line ending there produces the famously unhelpful
+# "bad interpreter: No such file or directory".
+gradlew     text eol=lf
+*.sh        text eol=lf
+
+# Windows-only scripts are the mirror image of the above.
+gradlew.bat text eol=crlf
+*.ps1       text eol=crlf
+
+# Binary; never touch.
+*.jar       binary
+*.png       binary
+*.gif       binary

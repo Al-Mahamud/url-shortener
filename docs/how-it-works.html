@@ -1,0 +1,1913 @@
+<title>Anatomy of a Redirect</title>
+
+<style>
+  /* ---------------------------------------------------------------
+     Tokens. Light palette lives on bare :root so the un-stamped
+     (system-default) state always resolves.
+     --------------------------------------------------------------- */
+  :root {
+    --ground:      #F4F6F5;
+    --surface:     #FFFFFF;
+    --surface-sunk:#EDF1EF;
+    --ink:         #15201C;
+    --ink-soft:    #55635E;
+    --ink-faint:   #8A9994;
+    --rule:        #D6DEDA;
+    --rule-strong: #B9C5C0;
+    --accent:      #0E6B5C;
+    --accent-soft: #DCEDE8;
+    --warn:        #B5541F;
+    --warn-soft:   #F6E5D9;
+    --shadow:      0 1px 2px rgba(21,32,28,.06), 0 8px 24px -12px rgba(21,32,28,.18);
+
+    --serif: Charter, "Sitka Text", Cambria, Georgia, "Times New Roman", serif;
+    --mono: "Cascadia Code", "JetBrains Mono", Consolas, "SF Mono", Menlo, monospace;
+
+    --measure: 68ch;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:      #0E1412;
+      --surface:     #161F1C;
+      --surface-sunk:#121A18;
+      --ink:         #E4EAE7;
+      --ink-soft:    #9CABA6;
+      --ink-faint:   #6C7B76;
+      --rule:        #26332F;
+      --rule-strong: #38473F;
+      --accent:      #52D2B8;
+      --accent-soft: #12312B;
+      --warn:        #E88E4E;
+      --warn-soft:   #34211442;
+      --shadow:      0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground:      #0E1412;
+    --surface:     #161F1C;
+    --surface-sunk:#121A18;
+    --ink:         #E4EAE7;
+    --ink-soft:    #9CABA6;
+    --ink-faint:   #6C7B76;
+    --rule:        #26332F;
+    --rule-strong: #38473F;
+    --accent:      #52D2B8;
+    --accent-soft: #12312B;
+    --warn:        #E88E4E;
+    --warn-soft:   #34211442;
+    --shadow:      0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
+  }
+
+  /* ---------------------------------------------------------------
+     Base
+     --------------------------------------------------------------- */
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 18px;
+    line-height: 1.62;
+    margin: 0;
+    padding: 0 24px 120px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 1080px; margin: 0 auto; }
+
+  /* The reading column. Diagrams and tables opt out of it. */
+  .col { max-width: var(--measure); margin-left: auto; margin-right: auto; }
+
+  p, ul, ol { margin: 0 0 1.1em; }
+  li { margin-bottom: .4em; }
+
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+  a:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  code, .m { font-family: var(--mono); font-size: .84em; }
+  p code, li code, td code, th code {
+    background: var(--surface-sunk);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: .08em .34em;
+  }
+
+  /* ---------------------------------------------------------------
+     Masthead
+     --------------------------------------------------------------- */
+  header.masthead {
+    border-bottom: 1px solid var(--rule);
+    padding: 88px 0 40px;
+    margin-bottom: 56px;
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin: 0 0 20px;
+  }
+  h1 {
+    font-size: clamp(38px, 6vw, 60px);
+    line-height: 1.04;
+    letter-spacing: -.022em;
+    font-weight: 600;
+    margin: 0 0 22px;
+    text-wrap: balance;
+  }
+  .standfirst {
+    font-size: 21px;
+    line-height: 1.5;
+    color: var(--ink-soft);
+    margin: 0;
+  }
+
+  /* ---------------------------------------------------------------
+     Parts + headings
+     --------------------------------------------------------------- */
+  .part { margin: 0 0 84px; }
+
+  .part-head {
+    max-width: var(--measure);
+    margin: 0 auto 30px;
+    padding-top: 26px;
+    border-top: 2px solid var(--ink);
+  }
+  .part-num {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 12px;
+  }
+  h2 {
+    font-size: clamp(27px, 3.6vw, 35px);
+    line-height: 1.14;
+    letter-spacing: -.016em;
+    font-weight: 600;
+    margin: 0;
+    text-wrap: balance;
+  }
+  h3 {
+    font-size: 21px;
+    line-height: 1.28;
+    font-weight: 600;
+    letter-spacing: -.008em;
+    margin: 2.2em 0 .7em;
+    text-wrap: balance;
+  }
+  h4 {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    font-weight: 500;
+    margin: 2em 0 .6em;
+  }
+
+  /* ---------------------------------------------------------------
+     Figures
+     --------------------------------------------------------------- */
+  figure {
+    margin: 34px auto;
+    max-width: 900px;
+  }
+  figure svg {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    color: var(--ink-soft);
+  }
+  .fig-frame {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 26px 22px;
+    overflow-x: auto;
+  }
+  figcaption {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ink-soft);
+    margin-top: 14px;
+    max-width: 62ch;
+  }
+  figcaption b { color: var(--ink); font-weight: 600; }
+
+  .svg-ink   { fill: var(--ink); }
+  .svg-soft  { fill: var(--ink-soft); }
+  .svg-faint { fill: var(--ink-faint); }
+  .svg-mono  { font-family: var(--mono); font-size: 12px; }
+  .svg-mono-s{ font-family: var(--mono); font-size: 10.5px; }
+  .box       { fill: var(--surface-sunk); stroke: var(--rule-strong); stroke-width: 1.25; }
+  .box-accent{ fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+  .box-warn  { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 1.5; }
+  .ln        { stroke: var(--ink-soft); stroke-width: 1.4; fill: none; }
+  .ln-accent { stroke: var(--accent); stroke-width: 2; fill: none; }
+  .ln-warn   { stroke: var(--warn); stroke-width: 2; fill: none; }
+  .ln-dash   { stroke: var(--ink-faint); stroke-width: 1.2; fill: none; stroke-dasharray: 4 3; }
+  .t-accent  { fill: var(--accent); }
+  .t-warn    { fill: var(--warn); }
+
+  /* ---------------------------------------------------------------
+     Callouts
+     --------------------------------------------------------------- */
+  .note {
+    max-width: var(--measure);
+    margin: 26px auto;
+    padding: 18px 20px;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--accent);
+    border-radius: 3px;
+    font-size: 17px;
+  }
+  .note.warn { border-left-color: var(--warn); }
+  .note p:last-child { margin-bottom: 0; }
+  .note-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 8px;
+  }
+  .note.warn .note-label { color: var(--warn); }
+
+  /* Where to look in the code */
+  .where {
+    max-width: var(--measure);
+    margin: 26px auto;
+    padding: 16px 20px;
+    background: var(--surface-sunk);
+    border: 1px dashed var(--rule-strong);
+    border-radius: 3px;
+    font-size: 16px;
+  }
+  .where h4 { margin-top: 0; }
+  .where ul { margin: 0; padding-left: 1.1em; }
+  .where li { margin-bottom: .3em; }
+
+  /* ---------------------------------------------------------------
+     Tables
+     --------------------------------------------------------------- */
+  .table-scroll { overflow-x: auto; margin: 28px auto; max-width: 900px; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 16px;
+    background: var(--surface);
+  }
+  caption {
+    caption-side: top;
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    padding-bottom: 10px;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  thead th {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    font-weight: 500;
+    border-bottom: 1px solid var(--rule-strong);
+  }
+  td.num, th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 15px; }
+  tbody tr:last-child td { border-bottom: none; }
+  .good { color: var(--accent); font-weight: 600; }
+  .bad  { color: var(--warn); font-weight: 600; }
+
+  /* ---------------------------------------------------------------
+     Code blocks
+     --------------------------------------------------------------- */
+  pre {
+    max-width: 900px;
+    margin: 22px auto;
+    background: var(--surface-sunk);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 16px 18px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 13.5px;
+    line-height: 1.62;
+    color: var(--ink);
+  }
+  pre .c { color: var(--ink-faint); }
+  pre .k { color: var(--accent); }
+  pre .w { color: var(--warn); }
+
+  /* ---------------------------------------------------------------
+     Contents
+     --------------------------------------------------------------- */
+  nav.toc {
+    max-width: var(--measure);
+    margin: 0 auto 72px;
+    padding: 22px 24px;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+  }
+  nav.toc h4 { margin-top: 0; }
+  nav.toc ol { margin: 0; padding-left: 0; list-style: none; counter-reset: toc; }
+  nav.toc li {
+    counter-increment: toc;
+    display: flex;
+    gap: 14px;
+    align-items: baseline;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  nav.toc li:last-child { border-bottom: none; }
+  nav.toc li::before {
+    content: counter(toc, decimal-leading-zero);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-faint);
+    flex: 0 0 auto;
+  }
+  nav.toc a { text-decoration: none; }
+  nav.toc a:hover { text-decoration: underline; }
+  nav.toc .toc-sub { color: var(--ink-faint); font-size: 15px; }
+
+  /* Glossary */
+  dl.glossary { max-width: var(--measure); margin: 0 auto; }
+  dl.glossary dt {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--accent);
+    margin-top: 1.3em;
+  }
+  dl.glossary dd { margin: .3em 0 0; color: var(--ink-soft); font-size: 17px; }
+
+  footer.end {
+    max-width: var(--measure);
+    margin: 90px auto 0;
+    padding-top: 26px;
+    border-top: 1px solid var(--rule);
+    color: var(--ink-faint);
+    font-size: 15px;
+  }
+
+  @media (max-width: 640px) {
+    body { font-size: 17px; padding: 0 18px 80px; }
+    header.masthead { padding-top: 56px; }
+    .fig-frame { padding: 16px 12px; }
+  }
+</style>
+
+<div class="wrap">
+
+<header class="masthead">
+  <div class="col">
+    <p class="eyebrow">URL shortener · how it actually works</p>
+    <h1>Anatomy of a Redirect</h1>
+    <p class="standfirst">
+      Someone clicks <span class="m">short.link/8wF2HH4</span> and lands on a long URL. That is
+      the whole product. Everything interesting is in what your server does — and does
+      <em>not</em> do — in the milliseconds between those two events.
+    </p>
+  </div>
+</header>
+
+<nav class="toc col">
+  <h4>What's in here</h4>
+  <ol>
+    <li><a href="#p0">The one idea everything hangs off</a></li>
+    <li><a href="#p1">The obvious version, and why it's slow</a></li>
+    <li><a href="#p2">Caching, from zero</a></li>
+    <li><a href="#p3">The attack that caching doesn't stop</a></li>
+    <li><a href="#p4">Codes that cannot collide</a></li>
+    <li><a href="#p5">Getting work off the hot path</a></li>
+    <li><a href="#p6">Indexes and rollups</a></li>
+    <li><a href="#p7">The method, so you can do this again</a></li>
+    <li><a href="#p8">Glossary &amp; where everything lives</a></li>
+  </ol>
+</nav>
+
+<!-- ================================================================ -->
+<section class="part" id="p0">
+  <div class="part-head">
+    <span class="part-num">Part 01</span>
+    <h2>The one idea everything hangs off</h2>
+  </div>
+
+  <div class="col">
+    <p>
+      There is a single concept underneath all four constraints in this project. If you take
+      away one thing, take this:
+    </p>
+  </div>
+
+  <div class="note col">
+    <span class="note-label">The hot path</span>
+    <p>
+      The <b>hot path</b> is the code that runs on <em>every single user request</em>. In this
+      project it is one method: the redirect handler.
+    </p>
+    <p style="margin-top:.8em">
+      Every millisecond of work on the hot path gets multiplied by your traffic. Add 5ms of work
+      and at 1,000 requests/second you have just spent 5 seconds of machine time <em>per
+      second</em>. Add a call to another server and you have made your uptime depend on
+      <em>its</em> uptime.
+    </p>
+  </div>
+
+  <div class="col">
+    <p>
+      So the question that drives every decision here is not "how do I make this faster?" It is
+      <b>"does this work have to happen here, now, while a person is waiting?"</b>
+    </p>
+    <p>
+      Almost always the answer is no. And the four techniques in this guide are four different
+      ways of saying no:
+    </p>
+    <ul>
+      <li><b>Caching</b> — don't ask the database something you already know.</li>
+      <li><b>A Bloom filter</b> — don't ask <em>anyone</em> about something that can't exist.</li>
+      <li><b>Derived IDs</b> — don't check for a collision that is impossible by construction.</li>
+      <li><b>A queue</b> — don't make the user wait for work they don't care about.</li>
+    </ul>
+    <p>
+      Everything below is those four ideas, explained from scratch, plus the traps in each one.
+    </p>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section class="part" id="p1">
+  <div class="part-head">
+    <span class="part-num">Part 02</span>
+    <h2>The obvious version, and why it's slow</h2>
+  </div>
+
+  <div class="col">
+    <p>
+      Here is the URL shortener you would write on your first day, and there is nothing wrong
+      with the code. Two tables:
+    </p>
+  </div>
+
+<pre><span class="c">-- the link itself</span>
+<span class="k">CREATE TABLE</span> link (
+    id         NUMBER(19)     <span class="k">NOT NULL</span>,
+    code       VARCHAR2(16)   <span class="k">NOT NULL</span>,   <span class="c">-- "8wF2HH4"</span>
+    long_url   VARCHAR2(2048) <span class="k">NOT NULL</span>,   <span class="c">-- "https://example.com/..."</span>
+    <span class="k">CONSTRAINT</span> uq_link_code <span class="k">UNIQUE</span> (code)
+);
+
+<span class="c">-- one row per click, for analytics</span>
+<span class="k">CREATE TABLE</span> click_event (
+    id          NUMBER(19) <span class="k">NOT NULL</span>,
+    link_id     NUMBER(19) <span class="k">NOT NULL</span>,
+    occurred_at TIMESTAMP  <span class="k">NOT NULL</span>
+);</pre>
+
+  <div class="col">
+    <p>And the handler does the obvious three things:</p>
+  </div>
+
+<pre><span class="c">// RedirectController.java — the Phase 1 version</span>
+<span class="k">@GetMapping</span>("/{code}")
+<span class="k">public</span> ResponseEntity&lt;Void&gt; redirect(<span class="k">@PathVariable</span> String code) {
+
+    Link link = linkService.resolve(code);        <span class="w">// 1. read the database</span>
+    linkService.recordClick(link, ...);           <span class="w">// 2. write the database</span>
+
+    <span class="k">return</span> ResponseEntity.status(FOUND)          <span class="c">// 3. send the redirect</span>
+            .header(LOCATION, link.getLongUrl()).build();
+}</pre>
+
+  <div class="col">
+    <p>
+      This works perfectly. It is also, measured on a real machine, about <b>six times slower
+      than it needs to be</b>. To see why, draw what the user is actually waiting for.
+    </p>
+  </div>
+
+  <figure>
+    <div class="fig-frame">
+      <svg viewBox="0 0 760 330" role="img" aria-label="Sequence diagram: the browser waits for two separate Oracle round trips before receiving its redirect.">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+          </marker>
+          <marker id="ar-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--warn)"/>
+          </marker>
+        </defs>
+
+        <!-- lane headers -->
+        <rect class="box" x="30"  y="14" width="130" height="32" rx="3"/>
+        <text class="svg-mono svg-ink" x="95"  y="34" text-anchor="middle">Browser</text>
+        <rect class="box" x="300" y="14" width="130" height="32" rx="3"/>
+        <text class="svg-mono svg-ink" x="365" y="34" text-anchor="middle">Your app</text>
+        <rect class="box" x="565" y="14" width="130" height="32" rx="3"/>
+        <text class="svg-mono svg-ink" x="630" y="34" text-anchor="middle">Oracle</text>
+
+        <!-- lifelines -->
+        <line class="ln-dash" x1="95"  y1="46" x2="95"  y2="300"/>
+        <line class="ln-dash" x1="365" y1="46" x2="365" y2="300"/>
+        <line class="ln-dash" x1="630" y1="46" x2="630" y2="300"/>
+
+        <!-- messages -->
+        <line class="ln" x1="95" y1="80" x2="358" y2="80" marker-end="url(#ar)"/>
+        <text class="svg-mono-s svg-soft" x="100" y="72">GET /8wF2HH4</text>
+
+        <line class="ln-warn" x1="365" y1="120" x2="623" y2="120" marker-end="url(#ar-w)"/>
+        <text class="svg-mono-s t-warn" x="370" y="112">SELECT … WHERE code = ?</text>
+
+        <line class="ln-dash" x1="630" y1="152" x2="372" y2="152" marker-end="url(#ar)"/>
+        <text class="svg-mono-s svg-faint" x="500" y="144" text-anchor="middle">1 row</text>
+
+        <line class="ln-warn" x1="365" y1="196" x2="623" y2="196" marker-end="url(#ar-w)"/>
+        <text class="svg-mono-s t-warn" x="370" y="188">INSERT INTO click_event</text>
+
+        <line class="ln-dash" x1="630" y1="228" x2="372" y2="228" marker-end="url(#ar)"/>
+        <text class="svg-mono-s svg-faint" x="500" y="220" text-anchor="middle">committed</text>
+
+        <line class="ln-accent" x1="365" y1="272" x2="103" y2="272" marker-end="url(#ar)"/>
+        <text class="svg-mono-s t-accent" x="120" y="264">302 Location: https://…</text>
+
+        <!-- waiting brace -->
+        <path class="ln-warn" d="M 726 80 q 10 0 10 10 L 736 166 q 0 10 10 10 q -10 0 -10 10 L 736 262 q 0 10 -10 10" stroke-width="1.4"/>
+        <text class="svg-mono-s t-warn" x="716" y="160" text-anchor="end" transform="rotate(-90 716 160)">user is waiting</text>
+      </svg>
+    </div>
+    <figcaption>
+      Two full round trips to Oracle happen <b>before</b> the browser gets its redirect. The user
+      waits for both — including the <span class="m">INSERT</span>, which exists purely to feed a
+      dashboard they will never see.
+    </figcaption>
+  </figure>
+
+  <div class="col">
+    <h3>Why a database call is expensive even when the query is trivial</h3>
+    <p>
+      The <span class="m">SELECT</span> here is about as cheap as SQL gets: a single-row lookup on
+      a unique index. So why does it cost so much? Because the query itself is the small part.
+      Each call also involves:
+    </p>
+    <ul>
+      <li>borrowing a connection from the pool (and waiting if none are free),</li>
+      <li>a network round trip to another process, usually another machine,</li>
+      <li>Oracle parsing the statement, checking permissions, planning,</li>
+      <li>reading blocks, taking read-consistency snapshots,</li>
+      <li>and for the <span class="m">INSERT</span>: writing to the redo log, updating indexes,
+        committing — a <em>durable write to disk</em>, which is the slowest thing a computer
+        routinely does.</li>
+    </ul>
+    <p>
+      None of that is fixable by tuning the SQL. It is the cost of asking a different program on
+      a different machine to do something durable. The only way to make it cheaper is to
+      <b>not do it</b>.
+    </p>
+  </div>
+
+  <div class="note warn col">
+    <span class="note-label">Measured</span>
+    <p>
+      50 concurrent users, 30 seconds, one link. <b>16,074 redirects produced 16,074 SELECTs and
+      16,074 INSERTs.</b> p99 latency: <b>324ms</b>. Throughput: 513 requests/second.
+    </p>
+    <p style="margin-top:.8em">
+      Every one of those 16,074 queries asked Oracle the same question and got the same answer —
+      re-learning a fact that had not changed since the previous millisecond.
+    </p>
+  </div>
+
+  <div class="where">
+    <h4>In your repo</h4>
+    <ul>
+      <li><span class="m">src/main/java/com/urlshortener/web/RedirectController.java</span> — the hot path, all of it</li>
+      <li><span class="m">src/main/resources/db/migration/V2__link_and_click_event.sql</span> — the two tables</li>
+      <li><span class="m">loadtest/redirect.js</span> — the k6 script that produced those numbers</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section class="part" id="p2">
+  <div class="part-head">
+    <span class="part-num">Part 03</span>
+    <h2>Caching, from zero</h2>
+  </div>
+
+  <div class="col">
+    <h3>What a cache actually is</h3>
+    <p>
+      A cache is <b>a copy of an answer, kept somewhere faster than where the answer came
+      from</b>. That's the entire concept. Everything else is bookkeeping about when the copy
+      stops being trustworthy.
+    </p>
+
+    <h3>What Redis is, if you've never used it</h3>
+    <p>
+      Redis is a separate program — like Oracle, it runs somewhere and you talk to it over the
+      network. But it is deliberately much dumber:
+    </p>
+  </div>
+
+  <div class="table-scroll">
+    <table>
+      <caption>Oracle vs Redis, for this job</caption>
+      <thead>
+        <tr><th>&nbsp;</th><th>Oracle</th><th>Redis</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Data model</td><td>Tables, rows, columns, relationships</td><td>A giant <span class="m">Map&lt;String, String&gt;</span></td></tr>
+        <tr><td>Query language</td><td>SQL — joins, aggregates, planning</td><td><span class="m">GET key</span> / <span class="m">SET key value</span></td></tr>
+        <tr><td>Lives in</td><td>Disk, with memory caching</td><td>RAM</td></tr>
+        <tr><td>On restart</td><td>Everything survives</td><td>May lose recent data — by design</td></tr>
+        <tr><td>Guarantees</td><td>Transactions, durability, constraints</td><td>Almost none</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="col">
+    <p>
+      That list of things Redis <em>doesn't</em> do is exactly why it's fast. It never parses a
+      query plan, never takes a lock, never writes to a redo log before answering you. A
+      <span class="m">GET</span> is a hashmap lookup in RAM plus a network hop.
+    </p>
+    <p>
+      This is the trade you are making: <b>you give up every guarantee in exchange for speed, and
+      then you design so that losing the data doesn't matter.</b> It doesn't matter here, because
+      Oracle still holds the truth. Redis only holds a <em>copy</em>.
+    </p>
+
+    <h3>The cache-aside pattern</h3>
+    <p>
+      There are several ways to arrange a cache. The one used here — and the one you'll meet most
+      often — is called <b>cache-aside</b>, and it is three steps:
+    </p>
+    <ol>
+      <li>Look in the cache. If it's there, return it. Done.</li>
+      <li>If it's not, read the database.</li>
+      <li>Put what you found into the cache, then return it.</li>
+    </ol>
+    <p>
+      The name means the cache sits <em>beside</em> the flow rather than in front of it: your
+      application code explicitly manages it. The database has no idea the cache exists.
+    </p>
+  </div>
+
+  <figure>
+    <div class="fig-frame">
+      <svg viewBox="0 0 780 300" role="img" aria-label="Cache-aside flow: a cache hit returns immediately, while a miss reads Oracle, writes the value into Redis, and then returns.">
+        <defs>
+          <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+          </marker>
+          <marker id="ar2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--accent)"/>
+          </marker>
+          <marker id="ar2-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--warn)"/>
+          </marker>
+        </defs>
+
+        <!-- request -->
+        <rect class="box" x="16" y="118" width="112" height="44" rx="3"/>
+        <text class="svg-mono svg-ink" x="72" y="145" text-anchor="middle">request</text>
+
+        <!-- redis -->
+        <rect class="box-accent" x="196" y="110" width="130" height="60" rx="3"/>
+        <text class="svg-mono svg-ink" x="261" y="135" text-anchor="middle">Redis</text>
+        <text class="svg-mono-s svg-soft" x="261" y="153" text-anchor="middle">GET link:8wF2HH4</text>
+
+        <line class="ln" x1="128" y1="140" x2="189" y2="140" marker-end="url(#ar2)"/>
+
+        <!-- HIT branch -->
+        <path class="ln-accent" d="M 326 128 L 400 128 L 400 56 L 640 56" marker-end="url(#ar2-a)"/>
+        <text class="svg-mono-s t-accent" x="412" y="46">HIT — 99.9% of requests</text>
+        <rect class="box-accent" x="646" y="36" width="118" height="40" rx="3"/>
+        <text class="svg-mono svg-ink" x="705" y="61" text-anchor="middle">302 sent</text>
+
+        <!-- MISS branch -->
+        <path class="ln-warn" d="M 326 152 L 400 152 L 400 232 L 452 232" marker-end="url(#ar2-w)"/>
+        <text class="svg-mono-s t-warn" x="412" y="222">MISS — once per hour</text>
+
+        <rect class="box-warn" x="458" y="208" width="126" height="48" rx="3"/>
+        <text class="svg-mono svg-ink" x="521" y="228" text-anchor="middle">Oracle</text>
+        <text class="svg-mono-s svg-soft" x="521" y="245" text-anchor="middle">SELECT …</text>
+
+        <!-- write back -->
+        <path class="ln-dash" d="M 521 208 L 521 190 L 261 190 L 261 172" marker-end="url(#ar2)"/>
+        <text class="svg-mono-s svg-faint" x="391" y="184" text-anchor="middle">SET link:… EX 3600</text>
+
+        <path class="ln" d="M 584 232 L 705 232 L 705 82" marker-end="url(#ar2)"/>
+
+        <text class="svg-mono-s svg-faint" x="16" y="286">The database is only consulted when the cache does not know the answer.</text>
+      </svg>
+    </div>
+    <figcaption>
+      The <b>write-back arrow is the whole trick</b>: the miss path pays for the database read once
+      and leaves the answer behind, so the next thousand requests take the top route.
+    </figcaption>
+  </figure>
+
+  <div class="col">
+    <h3>TTL: how the cache stops lying</h3>
+    <p>
+      When we store the value we attach an expiry — <span class="m">SET key value EX 3600</span>
+      means "delete this automatically in one hour". That's a <b>TTL</b> (time to live).
+    </p>
+    <p>
+      Why bother, if we delete the cache entry whenever the link changes? Because you will
+      eventually forget one. Someone will edit a row directly in SQL Developer, or a new code path
+      will update a link without evicting. TTL is the <b>safety net for every invalidation you
+      didn't write</b>: it bounds how long a mistake can persist. An hour of staleness is
+      survivable; forever is not.
+    </p>
+
+    <h3>Invalidation, and why the order matters</h3>
+    <p>
+      When a link is deleted, the cache must stop serving it. There are two obvious orderings and
+      one of them is wrong:
+    </p>
+  </div>
+
+<pre><span class="c">// WRONG — update the cache, then the database</span>
+cache.set(code, newValue);
+db.update(code, newValue);
+
+<span class="c">// RIGHT — update the database, then DELETE from cache</span>
+db.update(code, newValue);
+cache.delete(code);</pre>
+
+  <div class="col">
+    <p>Here is the interleaving that breaks the first one. Two threads, unlucky timing:</p>
+    <ol>
+      <li>Thread A writes the <em>new</em> value into the cache.</li>
+      <li>Thread B has a cache miss, reads the <em>old</em> value from the database.</li>
+      <li>Thread A writes the new value to the database.</li>
+      <li>Thread B writes the <em>old</em> value it read into the cache.</li>
+    </ol>
+    <p>
+      The database is now correct and the cache is wrong, and it stays wrong for a full TTL.
+      Deleting instead of setting doesn't eliminate every race, but it makes the failure mode
+      "one extra database read" instead of "wrong answer served for an hour."
+    </p>
+  </div>
+
+  <div class="note col">
+    <span class="note-label">Transferable rule</span>
+    <p>
+      Prefer a design whose failure mode is a <em>slow</em> request over one whose failure mode is
+      a <em>wrong</em> one. You will hit both eventually; only one of them makes you lose trust in
+      your own data.
+    </p>
+  </div>
+
+  <div class="col">
+    <h3>Cache stampede</h3>
+    <p>
+      One more trap, and it's a good one because it fires at the worst possible moment.
+    </p>
+    <p>
+      A link is extremely popular — 1,000 requests/second. Its cache entry expires. Now all 1,000
+      requests in flight <em>at that instant</em> miss simultaneously, and all 1,000 of them issue
+      the same database query for the same row. Your cache just delivered a 1,000× spike to the
+      database, and it did it <em>because</em> the link was popular.
+    </p>
+    <p>
+      The fix is a lock. The first request to miss claims the right to load, using an atomic Redis
+      operation:
+    </p>
+  </div>
+
+<pre><span class="c">// SET key value NX PX 200
+//   NX = only if the key does not exist  →  exactly ONE caller gets true
+//   PX = expire in 200ms                 →  a dead holder cannot wedge it forever</span>
+<span class="k">boolean</span> iWon = redis.setIfAbsent(<span class="w">"lock:"</span> + code, <span class="w">"1"</span>, 200, MILLISECONDS);</pre>
+
+  <div class="col">
+    <p>
+      The winner queries the database and fills the cache. The losers wait a few milliseconds and
+      re-check the cache. If the winner is too slow, the losers give up waiting and query the
+      database themselves — <b>losing a race must never mean failing a request</b>.
+    </p>
+    <p>
+      Note the <span class="m">PX 200</span>. A lock without an expiry is a future outage: if the
+      process holding it crashes, every other request waits forever for a lock that will never be
+      released.
+    </p>
+  </div>
+
+  <div class="note col">
+    <span class="note-label">Measured</span>
+    <p>
+      With caching: <b>1 database read for 18,471 redirects</b>. Cache hit ratio 99.18%. The
+      stampede lock made 67 requests wait for a winner; <b>0</b> of them had to fall through.
+    </p>
+    <p style="margin-top:.8em">
+      But p99 only fell from 324ms to 182ms — because the <span class="m">INSERT</span> was still
+      there. Which is Part 06.
+    </p>
+  </div>
+
+  <div class="where">
+    <h4>In your repo</h4>
+    <ul>
+      <li><span class="m">cache/LinkCache.java</span> — get/put/evict, the lock, the circuit breaker</li>
+      <li><span class="m">cache/CachedLink.java</span> — what we store, and why it's not the whole row</li>
+      <li><span class="m">service/LinkService.java</span> → <span class="m">resolveForRedirect()</span> and <span class="m">loadOnMiss()</span></li>
+      <li><span class="m">config/CacheProperties.java</span> — every TTL, with the reasoning</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section class="part" id="p3">
+  <div class="part-head">
+    <span class="part-num">Part 04</span>
+    <h2>The attack that caching doesn't stop</h2>
+  </div>
+
+  <div class="col">
+    <p>
+      This is the most useful thing in the whole project, because it's the part where the obvious
+      answer turns out to be wrong and the measurement proves it.
+    </p>
+
+    <h3>Negative caching</h3>
+    <p>
+      What happens when someone requests a code that doesn't exist? Cache miss → database query →
+      no row → 404. And the cache learned <em>nothing</em>, so the next identical request queries
+      the database again.
+    </p>
+    <p>
+      The fix seems obvious: <b>cache the absence too</b>. Store a special marker meaning "we
+      checked, there's nothing here", with a short TTL:
+    </p>
+  </div>
+
+<pre><span class="c">// a sentinel that cannot be mistaken for a real value</span>
+<span class="k">private static final</span> String NOT_FOUND = <span class="w">"\0NF"</span>;
+
+redis.set(<span class="w">"link:"</span> + code, NOT_FOUND, Duration.ofSeconds(60));</pre>
+
+  <div class="col">
+    <p>
+      Short TTL, because a code that doesn't exist <em>now</em> may exist in a moment — someone is
+      about to create that custom alias. A long negative TTL would make a brand-new link 404 for
+      its first minute of life.
+    </p>
+    <p>
+      So: problem solved, database protected. That's what I assumed. Then I measured it.
+    </p>
+  </div>
+
+  <figure>
+    <div class="fig-frame">
+      <svg viewBox="0 0 780 360" role="img" aria-label="Two attack shapes compared: repeated requests for one missing code are absorbed by the negative cache, while requests for distinct random codes all reach the database.">
+        <defs>
+          <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+          </marker>
+          <marker id="ar3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--accent)"/>
+          </marker>
+          <marker id="ar3-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--warn)"/>
+          </marker>
+        </defs>
+
+        <!-- divider -->
+        <line class="ln-dash" x1="390" y1="8" x2="390" y2="340"/>
+
+        <!-- LEFT: repeated -->
+        <text class="svg-mono svg-ink" x="20" y="26">A · the same missing code, 1,000×</text>
+        <text class="svg-mono-s svg-faint" x="20" y="44">a dead link still being shared</text>
+
+        <rect class="box" x="20" y="66" width="104" height="30" rx="3"/>
+        <text class="svg-mono-s svg-ink" x="72" y="86" text-anchor="middle">/ZZZZZZZ</text>
+        <rect class="box" x="20" y="102" width="104" height="30" rx="3"/>
+        <text class="svg-mono-s svg-ink" x="72" y="122" text-anchor="middle">/ZZZZZZZ</text>
+        <rect class="box" x="20" y="138" width="104" height="30" rx="3"/>
+        <text class="svg-mono-s svg-ink" x="72" y="158" text-anchor="middle">/ZZZZZZZ</text>
+        <text class="svg-mono-s svg-faint" x="72" y="186" text-anchor="middle">… × 1,000</text>
+
+        <rect class="box-accent" x="184" y="92" width="106" height="56" rx="3"/>
+        <text class="svg-mono-s svg-ink" x="237" y="114" text-anchor="middle">Redis</text>
+        <text class="svg-mono-s svg-soft" x="237" y="132" text-anchor="middle">1 key</text>
+
+        <line class="ln" x1="124" y1="81"  x2="177" y2="106" marker-end="url(#ar3)"/>
+        <line class="ln" x1="124" y1="117" x2="177" y2="119" marker-end="url(#ar3)"/>
+        <line class="ln" x1="124" y1="153" x2="177" y2="133" marker-end="url(#ar3)"/>
+
+        <path class="ln-warn" d="M 237 92 L 237 66 L 300 66" marker-end="url(#ar3-w)"/>
+        <text class="svg-mono-s t-warn" x="246" y="58">1 read</text>
+        <rect class="box-warn" x="306" y="48" width="66" height="36" rx="3"/>
+        <text class="svg-mono-s svg-ink" x="339" y="71" text-anchor="middle">Oracle</text>
+
+        <text class="svg-mono-s t-accent" x="184" y="176">999 absorbed ✓</text>
+
+        <!-- RIGHT: distinct -->
+        <text class="svg-mono svg-ink" x="414" y="26">B · 1,000 <tspan class="t-warn">different</tspan> missing codes</text>
+        <text class="svg-mono-s svg-faint" x="414" y="44">someone with a for-loop</text>
+
+        <rect class="box" x="414" y="66" width="104" height="30" rx="3"/>
+        <text class="svg-mono-s svg-ink" x="466" y="86" text-anchor="middle">/a7Kp2Qx</text>
+        <rect class="box" x="414" y="102" width="104" height="30" rx="3"/>
+        <text class="svg-mono-s svg-ink" x="466" y="122" text-anchor="middle">/Rm4Wz1B</text>
+        <rect class="box" x="414" y="138" width="104" height="30" rx="3"/>
+        <text class="svg-mono-s svg-ink" x="466" y="158" text-anchor="middle">/9dHt6Yv</text>
+        <text class="svg-mono-s svg-faint" x="466" y="186" text-anchor="middle">… all different</text>
+
+        <rect class="box" x="578" y="92" width="106" height="56" rx="3"/>
+        <text class="svg-mono-s svg-ink" x="631" y="114" text-anchor="middle">Redis</text>
+        <text class="svg-mono-s svg-soft" x="631" y="132" text-anchor="middle">1,000 keys</text>
+
+        <line class="ln-warn" x1="518" y1="81"  x2="571" y2="106" marker-end="url(#ar3-w)"/>
+        <line class="ln-warn" x1="518" y1="117" x2="571" y2="119" marker-end="url(#ar3-w)"/>
+        <line class="ln-warn" x1="518" y1="153" x2="571" y2="133" marker-end="url(#ar3-w)"/>
+
+        <path class="ln-warn" d="M 631 92 L 631 66 L 694 66" marker-end="url(#ar3-w)"/>
+        <text class="svg-mono-s t-warn" x="640" y="58">1,000 reads</text>
+        <rect class="box-warn" x="700" y="48" width="66" height="36" rx="3"/>
+        <text class="svg-mono-s svg-ink" x="733" y="71" text-anchor="middle">Oracle</text>
+
+        <text class="svg-mono-s t-warn" x="578" y="176">0 absorbed ✗</text>
+
+        <!-- bottom: the fix -->
+        <line class="ln-dash" x1="20" y1="212" x2="760" y2="212"/>
+        <text class="svg-mono svg-ink" x="20" y="238">The fix for B — check membership before the cache</text>
+
+        <rect class="box" x="20" y="262" width="112" height="44" rx="3"/>
+        <text class="svg-mono-s svg-ink" x="76" y="289" text-anchor="middle">/9dHt6Yv</text>
+
+        <rect class="box-accent" x="196" y="254" width="168" height="60" rx="3"/>
+        <text class="svg-mono-s svg-ink" x="280" y="277" text-anchor="middle">Bloom filter · in RAM</text>
+        <text class="svg-mono-s svg-soft" x="280" y="295" text-anchor="middle">"is this code known?"</text>
+
+        <line class="ln" x1="132" y1="284" x2="189" y2="284" marker-end="url(#ar3)"/>
+
+        <path class="ln-accent" d="M 364 284 L 452 284" marker-end="url(#ar3-a)"/>
+        <text class="svg-mono-s t-accent" x="372" y="276">definitely not</text>
+        <rect class="box-accent" x="458" y="264" width="96" height="40" rx="3"/>
+        <text class="svg-mono-s svg-ink" x="506" y="289" text-anchor="middle">404</text>
+
+        <text class="svg-mono-s svg-faint" x="576" y="278">no Redis call.</text>
+        <text class="svg-mono-s svg-faint" x="576" y="295">no database call.</text>
+      </svg>
+    </div>
+    <figcaption>
+      Negative caching absorbs <b>A</b> completely and <b>B</b> not at all — every request in B is a
+      new key, so every one is a genuine miss. The Bloom filter answers B from memory before any
+      network call happens.
+    </figcaption>
+  </figure>
+
+  <div class="note warn col">
+    <span class="note-label">The measurement that changed the design</span>
+    <p>
+      With negative caching fully working: <b>18,165 flood requests produced 18,165 database
+      reads.</b> 100% penetration — <em>identical to having no cache at all</em>.
+    </p>
+  </div>
+
+  <div class="col">
+    <p>
+      The reason is simple once you see it, and it generalises well beyond this project:
+    </p>
+  </div>
+
+  <div class="note col">
+    <span class="note-label">Transferable rule</span>
+    <p>
+      <b>"Add a cache" is not a defence. It is a defence against <em>repeated</em> reads</b> — and
+      an attacker who controls the keys simply chooses not to repeat.
+    </p>
+  </div>
+
+  <div class="col">
+    <h3>What a Bloom filter is</h3>
+    <p>
+      The question on the hot path isn't "what is this code?" — it's "does this code exist at
+      all?" That's <em>one bit</em> of information, and you don't need an exact answer to it. A
+      Bloom filter gives you that bit from a few megabytes of RAM in nanoseconds.
+    </p>
+    <p>Here's the mechanism, and it's simpler than it sounds:</p>
+    <ol>
+      <li>Take a big array of bits, all zero — say 9.6 million of them.</li>
+      <li>To <b>add</b> a code: hash it 7 different ways, get 7 positions, set those 7 bits to 1.</li>
+      <li>To <b>check</b> a code: hash it the same 7 ways. If <em>any</em> of those 7 bits is
+        still 0, the code was definitely never added.</li>
+    </ol>
+    <p>
+      That last step is the key. A single zero bit is a <em>proof</em> of absence — if the code
+      had been added, that bit would have been set. But all-ones is not a proof of presence:
+      other codes might have set those same bits between them.
+    </p>
+    <p>So the structure has a deliberate lopsidedness:</p>
+    <ul>
+      <li><b>False positives are possible</b> — it says "maybe" about a code that isn't there.
+        Cost: one wasted lookup, which the negative cache then absorbs.</li>
+      <li><b>False negatives are impossible</b> — it can never say "definitely not" about a code
+        that exists.</li>
+    </ul>
+    <p>
+      Getting that direction right is the entire design. A structure that occasionally said
+      "definitely absent" about a real link would be unusable no matter how rarely it did it —
+      a working link would return 404 from memory and no retry would fix it. Instead, every error
+      it can make falls on the harmless side.
+    </p>
+  </div>
+
+  <div class="note col">
+    <span class="note-label">Measured</span>
+    <p>
+      <b>40,891 attack requests → 0 database reads and 0 Redis calls.</b> Zero false positives.
+      Throughput went from 1,203 to 2,965 requests/second, because the rejected requests stopped
+      touching the network entirely.
+    </p>
+  </div>
+
+  <div class="where">
+    <h4>In your repo</h4>
+    <ul>
+      <li><span class="m">cache/CodeExistenceFilter.java</span> — the bit array, the hashing, the sizing maths</li>
+      <li><span class="m">cache/CodeFilterService.java</span> — loads every code at startup, learns new ones on create</li>
+      <li><span class="m">src/test/java/.../CodeExistenceFilterTest.java</span> — the "never a false negative" test</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section class="part" id="p4">
+  <div class="part-head">
+    <span class="part-num">Part 05</span>
+    <h2>Codes that cannot collide</h2>
+  </div>
+
+  <div class="col">
+    <p>
+      You need a short unique string for each URL. The obvious approach — and the one in most
+      tutorials — is to generate random characters and check whether they're taken:
+    </p>
+  </div>
+
+<pre><span class="c">// the tutorial version</span>
+<span class="k">for</span> (<span class="k">int</span> attempt = 1; attempt &lt;= 5; attempt++) {
+    String code = randomBase62(7);
+    <span class="k">try</span> {
+        insert(code, url);          <span class="c">// unique constraint catches a clash</span>
+        <span class="k">return</span> code;
+    } <span class="k">catch</span> (DuplicateKeyException e) {
+        <span class="w">// try again with a different random string…</span>
+    }
+}
+<span class="k">throw new</span> CodeExhaustedException();   <span class="w">// …and if 5 attempts all fail?</span></pre>
+
+  <div class="col">
+    <p>This works. It's also worse than it looks, in four ways:</p>
+    <ul>
+      <li><b>Every insert becomes a read.</b> The database must check the unique index before it
+        can accept the row — paid on all inserts, not just clashing ones.</li>
+      <li><b>Failures are correlated.</b> Collisions don't arrive evenly; they arrive when the
+        table is biggest and traffic is heaviest. The recovery mechanism fires hardest exactly
+        when the system can least afford it.</li>
+      <li><b>You must invent an arbitrary retry limit</b> — and then answer "what do we return
+        when all 5 fail?" That question has no good answer.</li>
+      <li><b>You can't prove anything.</b> The strongest statement available is "unlikely".</li>
+    </ul>
+
+    <h3>The better idea: the database already makes unique numbers</h3>
+    <p>
+      An Oracle <b>sequence</b> is a counter that hands out numbers, and it guarantees it will
+      never give the same one twice — across sessions, transactions, restarts, even multiple
+      database nodes. That's a decades-old, heavily-tested guarantee you get for free.
+    </p>
+    <p>
+      So don't generate a random name and check it. <b>Take a number that is already unique and
+      turn it into a string.</b>
+    </p>
+
+    <h3>Base62, from scratch</h3>
+    <p>
+      You already know base 10: the number 274 means 2×10² + 7×10¹ + 4×10⁰. The "10" is just how
+      many digit symbols you have.
+    </p>
+    <p>
+      Base62 is the same idea with 62 symbols: <span class="m">0-9</span>, then
+      <span class="m">A-Z</span>, then <span class="m">a-z</span>. So <span class="m">"8wF2HH4"</span>
+      is a perfectly ordinary number, written in a bigger alphabet.
+    </p>
+    <p>
+      Why exactly 62? Because they are all the characters that need no escaping in a URL. Base64
+      would be denser but its <span class="m">+</span> and <span class="m">/</span> have to be
+      percent-encoded in a path, which defeats the purpose of a <em>short</em> link.
+    </p>
+    <p>Seven characters gives you 62⁷ = <b>3.52 trillion</b> codes.</p>
+
+    <h3>The problem with using the sequence directly</h3>
+    <p>
+      If link #74 becomes code <span class="m">"0000012"</span> and #75 becomes
+      <span class="m">"0000013"</span>, you have shipped two serious leaks:
+    </p>
+    <ul>
+      <li><b>Anyone can enumerate your entire database</b> by counting. Every unlisted-but-private
+        link you host is one <span class="m">for</span> loop from being public.</li>
+      <li><b>Anyone can measure your growth.</b> Create a link today, another next week, subtract
+        the IDs, and you know exactly how many links the service issued in between. This has
+        embarrassed real companies.</li>
+    </ul>
+
+    <h3>Scrambling, reversibly</h3>
+    <p>
+      We need to shuffle the numbers so they look random — without ever mapping two different
+      inputs to the same output. The tool is one line of arithmetic:
+    </p>
+  </div>
+
+<pre>scramble(id) = (id × K + C) mod M      <span class="c">where M = 62⁷</span></pre>
+
+  <div class="col">
+    <p>
+      Here's why that can't collide, using a clock. Imagine a 12-hour clock face, and you step
+      around it 5 hours at a time starting from 12:
+    </p>
+    <p style="text-align:center" class="m">12 → 5 → 10 → 3 → 8 → 1 → 6 → 11 → 4 → 9 → 2 → 7 → back to 12</p>
+    <p>
+      You visited <em>every single hour exactly once</em> before repeating. Now try stepping 4
+      hours at a time:
+    </p>
+    <p style="text-align:center" class="m">12 → 4 → 8 → back to 12</p>
+    <p>
+      You only ever hit 3 of the 12 positions. The difference is that 5 and 12 share no common
+      factor, while 4 and 12 share 4.
+    </p>
+    <p>
+      That's the whole rule. When your multiplier <b>K</b> shares no factor with <b>M</b> (they're
+      <em>coprime</em>), multiplying modulo M visits every value exactly once — it's a perfect
+      shuffle. Distinct inputs are <em>guaranteed</em> distinct outputs.
+    </p>
+    <p>
+      Since 62 = 2 × 31, any K that is odd and not a multiple of 31 works. The project uses
+      <span class="m">K = 2,176,477,521,915</span>, chosen near M ÷ φ (the golden ratio) because
+      that spreads consecutive inputs as far apart as a multiplier can.
+    </p>
+  </div>
+
+  <figure>
+    <div class="fig-frame">
+      <svg viewBox="0 0 780 210" role="img" aria-label="Pipeline: an Oracle sequence value is scrambled by modular multiplication and then base62-encoded, with uniqueness preserved at every stage.">
+        <defs>
+          <marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+          </marker>
+        </defs>
+
+        <rect class="box" x="14" y="46" width="168" height="56" rx="3"/>
+        <text class="svg-mono-s svg-ink" x="98" y="70" text-anchor="middle">link_id_seq.NEXTVAL</text>
+        <text class="svg-mono svg-ink" x="98" y="90" text-anchor="middle">74</text>
+
+        <line class="ln" x1="182" y1="74" x2="234" y2="74" marker-end="url(#ar4)"/>
+
+        <rect class="box" x="240" y="46" width="184" height="56" rx="3"/>
+        <text class="svg-mono-s svg-ink" x="332" y="70" text-anchor="middle">(id × K + C) mod 62⁷</text>
+        <text class="svg-mono svg-ink" x="332" y="90" text-anchor="middle">1 093 480 274 291</text>
+
+        <line class="ln" x1="424" y1="74" x2="476" y2="74" marker-end="url(#ar4)"/>
+
+        <rect class="box" x="482" y="46" width="140" height="56" rx="3"/>
+        <text class="svg-mono-s svg-ink" x="552" y="70" text-anchor="middle">base62 encode</text>
+        <text class="svg-mono-s svg-soft" x="552" y="90" text-anchor="middle">7 chars, fixed</text>
+
+        <line class="ln" x1="622" y1="74" x2="668" y2="74" marker-end="url(#ar4)"/>
+
+        <rect class="box-accent" x="674" y="46" width="92" height="56" rx="3"/>
+        <text class="svg-mono svg-ink" x="720" y="80" text-anchor="middle">8wF2HH4</text>
+
+        <!-- guarantees rail -->
+        <line class="ln-dash" x1="14" y1="130" x2="766" y2="130"/>
+        <text class="svg-mono-s t-accent" x="98"  y="150" text-anchor="middle">unique</text>
+        <text class="svg-mono-s svg-faint" x="98"  y="166" text-anchor="middle">Oracle guarantees it</text>
+
+        <text class="svg-mono-s t-accent" x="332" y="150" text-anchor="middle">still unique</text>
+        <text class="svg-mono-s svg-faint" x="332" y="166" text-anchor="middle">coprime ⇒ perfect shuffle</text>
+
+        <text class="svg-mono-s t-accent" x="552" y="150" text-anchor="middle">still unique</text>
+        <text class="svg-mono-s svg-faint" x="552" y="166" text-anchor="middle">fixed width ⇒ 1-to-1</text>
+
+        <text class="svg-mono-s t-accent" x="720" y="150" text-anchor="middle">unique</text>
+        <text class="svg-mono-s svg-faint" x="720" y="166" text-anchor="middle">no lookup needed</text>
+
+        <text class="svg-mono-s svg-ink" x="14" y="196">Every step preserves distinctness — so the composition does. No check required, ever.</text>
+      </svg>
+    </div>
+    <figcaption>
+      Because <b>each stage maps distinct inputs to distinct outputs</b>, the chain does too. That
+      is what turns "probably unique" into "cannot collide" — and deletes the retry loop entirely.
+    </figcaption>
+  </figure>
+
+  <div class="col">
+    <h3>How you prove it, rather than hoping</h3>
+    <p>
+      Here's the honest problem with testing this: at 62⁷, the <em>random</em> generator won't
+      collide during a test either. 3.5 trillion slots against 8,000 rows is about one chance in
+      a billion. It passes every check you have, then fails in production two years later.
+    </p>
+    <p>
+      So the test shrinks the code length to <b>3 characters</b> — 238,328 slots — which compresses
+      the statistics into something visible in ten seconds. Same code, same constraint, same
+      logic, just a smaller space to collide in.
+    </p>
+  </div>
+
+  <div class="table-scroll">
+    <table>
+      <caption>8 threads × 1,000 concurrent inserts, 3-character keyspace</caption>
+      <thead>
+        <tr><th>&nbsp;</th><th class="num">random + retry</th><th class="num">sequence + scramble</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Rows written</td><td class="num">8,000</td><td class="num">8,000</td></tr>
+        <tr><td>Retries needed</td><td class="num bad">120</td><td class="num good">0</td></tr>
+        <tr><td>Distinct codes</td><td class="num">8,000</td><td class="num">8,000</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="col">
+    <p>
+      The observed 120 retries matches the ~134 that the birthday formula <span class="m">n²/2M</span>
+      predicts — which is how you know the test measures what it claims to.
+    </p>
+    <p>
+      And the separate proof: <span class="m">IdScramblerTest</span> scrambles <em>all 238,328</em>
+      values and asserts the output is a permutation of the input — nothing produced twice, nothing
+      skipped. That's a complete proof for that size, and the algebra doesn't care how big M is.
+    </p>
+  </div>
+
+  <div class="note warn col">
+    <span class="note-label">The trap</span>
+    <p>
+      Making the generator collision-free <b>relocated</b> the risk rather than removing it. Custom
+      aliases go into the same column. If a user reserves <span class="m">aB3xY9z</span> and the
+      sequence later produces that exact code, the insert fails — and there's no retry loop any
+      more, by design.
+    </p>
+    <p style="margin-top:.8em">
+      That's a 500 for an innocent user, six months after the cause, with nothing in the logs
+      connecting them. The fix: generated codes are always exactly 7 base62 characters, so custom
+      aliases must differ — a different length, or containing <span class="m">-</span> or
+      <span class="m">_</span>. The two keyspaces can no longer overlap.
+    </p>
+    <p style="margin-top:.8em">
+      <b>A guarantee that holds inside one code path says nothing about the column.</b>
+    </p>
+  </div>
+
+  <div class="where">
+    <h4>In your repo</h4>
+    <ul>
+      <li><span class="m">codec/Base62.java</span> — encode/decode, and why 62</li>
+      <li><span class="m">codec/IdScrambler.java</span> — the multiply-mod, the coprime check, the overflow trap</li>
+      <li><span class="m">service/SequenceCodeGenerator.java</span> vs <span class="m">RandomRetryCodeGenerator.java</span> — both kept, so you can A/B them</li>
+      <li><span class="m">src/test/java/.../CodeCollisionConcurrencyTest.java</span> — the table above</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section class="part" id="p5">
+  <div class="part-head">
+    <span class="part-num">Part 06</span>
+    <h2>Getting work off the hot path</h2>
+  </div>
+
+  <div class="col">
+    <p>
+      After caching, the read costs nothing. But the redirect still writes a click row and the
+      user still waits for it. That write is now essentially the <em>entire</em> cost of a
+      redirect.
+    </p>
+    <p>
+      The user does not care about your analytics. So stop making them wait.
+    </p>
+
+    <h3>Step one: a queue in memory</h3>
+    <p>
+      Instead of writing to Oracle, drop the event into a list in memory and return immediately.
+      Another thread writes it later. The whole change is one method call — but the
+      <em>choice of method</em> is the entire design:
+    </p>
+  </div>
+
+<pre><span class="c">// queue.put(event)   — BLOCKS when the queue is full
+// queue.offer(event) — returns false immediately when full</span>
+
+<span class="k">if</span> (queue.offer(event)) { accepted.increment(); }
+<span class="k">else</span>                    { dropped.increment(); }   <span class="c">// we throw it away</span></pre>
+
+  <div class="col">
+    <p>
+      If you use <span class="m">put()</span>, then when analytics fall behind, the queue fills,
+      and <em>every redirect blocks waiting for space</em>. Your site goes down because a dashboard
+      was slow. The dependency runs exactly the wrong way.
+    </p>
+    <p>
+      <span class="m">offer()</span> returns <span class="m">false</span> and you drop the event.
+      That's real data loss, and it's the right call:
+    </p>
+    <ul>
+      <li>A dropped click = a slightly low number on a chart.</li>
+      <li>A blocked redirect = a user staring at a spinner.</li>
+    </ul>
+  </div>
+
+  <div class="note col">
+    <span class="note-label">Transferable rule</span>
+    <p>
+      Deciding <em>in advance</em> which of two coupled subsystems is allowed to fail is most of
+      what "resilient" means in practice. A bounded queue is how that decision gets written down
+      in code, instead of being settled at 3am by whichever component runs out of memory first.
+    </p>
+    <p style="margin-top:.8em">
+      And always count the drops. Silent loss is how you end up trusting a number that has been
+      wrong for months.
+    </p>
+  </div>
+
+  <div class="col">
+    <h3>Step two: why not just write from the background thread?</h3>
+    <p>
+      Because in-memory means gone on restart. Every deploy would silently discard whatever was
+      queued — showing up as mysterious dips in your charts at exactly the times someone deployed.
+    </p>
+    <p>
+      So the background thread doesn't write to Oracle. It writes to a <b>Redis Stream</b>: an
+      append-only log that survives your application restarting.
+    </p>
+
+    <h3>What a stream and a consumer group give you</h3>
+    <p>
+      A Redis Stream is a list you can only append to. Each entry gets an ID like
+      <span class="m">1723712345678-0</span>. Readers track their position rather than removing
+      entries.
+    </p>
+    <p>A <b>consumer group</b> adds three things you'd otherwise have to build:</p>
+    <ul>
+      <li><b>Work splitting</b> — run 3 workers and each entry goes to exactly one of them.</li>
+      <li><b>Server-side progress</b> — Redis remembers what the group consumed, so a restart
+        resumes instead of replaying everything or skipping to the end.</li>
+      <li><b>A pending list</b> — entries delivered but not yet acknowledged are remembered, so
+        work in flight when a worker crashes can be recovered.</li>
+    </ul>
+  </div>
+
+  <figure>
+    <div class="fig-frame">
+      <svg viewBox="0 0 780 320" role="img" aria-label="The analytics pipeline: the request thread only performs a non-blocking offer, while a flusher thread and a worker thread carry events to Redis and then Oracle.">
+        <defs>
+          <marker id="ar5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+          </marker>
+          <marker id="ar5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--accent)"/>
+          </marker>
+          <marker id="ar5-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--warn)"/>
+          </marker>
+        </defs>
+
+        <!-- boundary -->
+        <line class="ln-accent" x1="252" y1="12" x2="252" y2="252" stroke-dasharray="6 4"/>
+        <text class="svg-mono-s t-accent" x="244" y="30" text-anchor="end">user waits</text>
+        <text class="svg-mono-s t-accent" x="244" y="46" text-anchor="end">for this ↖</text>
+        <text class="svg-mono-s svg-faint" x="262" y="30">user is already gone →</text>
+
+        <!-- request -->
+        <rect class="box-accent" x="16" y="98" width="122" height="52" rx="3"/>
+        <text class="svg-mono-s svg-ink" x="77" y="120" text-anchor="middle">redirect</text>
+        <text class="svg-mono-s svg-soft" x="77" y="138" text-anchor="middle">thread</text>
+
+        <line class="ln-accent" x1="138" y1="124" x2="166" y2="124" marker-end="url(#ar5-a)"/>
+        <text class="svg-mono-s t-accent" x="152" y="112" text-anchor="middle">offer()</text>
+
+        <!-- queue -->
+        <rect class="box" x="172" y="92" width="70" height="64" rx="3"/>
+        <text class="svg-mono-s svg-ink" x="207" y="116" text-anchor="middle">queue</text>
+        <text class="svg-mono-s svg-soft" x="207" y="132" text-anchor="middle">in RAM</text>
+        <text class="svg-mono-s svg-faint" x="207" y="148" text-anchor="middle">100k</text>
+
+        <!-- drop -->
+        <path class="ln-warn" d="M 207 92 L 207 62" marker-end="url(#ar5-w)"/>
+        <text class="svg-mono-s t-warn" x="214" y="56">dropped if full</text>
+
+        <!-- flusher -->
+        <line class="ln" x1="242" y1="124" x2="296" y2="124" marker-end="url(#ar5)"/>
+        <rect class="box" x="302" y="92" width="118" height="64" rx="3"/>
+        <text class="svg-mono-s svg-ink" x="361" y="116" text-anchor="middle">flusher</text>
+        <text class="svg-mono-s svg-soft" x="361" y="133" text-anchor="middle">every 50ms</text>
+        <text class="svg-mono-s svg-faint" x="361" y="149" text-anchor="middle">batches of 500</text>
+
+        <!-- stream -->
+        <line class="ln" x1="420" y1="124" x2="470" y2="124" marker-end="url(#ar5)"/>
+        <text class="svg-mono-s svg-faint" x="445" y="112" text-anchor="middle">XADD</text>
+        <rect class="box" x="476" y="92" width="118" height="64" rx="3"/>
+        <text class="svg-mono-s svg-ink" x="535" y="116" text-anchor="middle">Redis Stream</text>
+        <text class="svg-mono-s svg-soft" x="535" y="133" text-anchor="middle">append-only</text>
+        <text class="svg-mono-s svg-faint" x="535" y="149" text-anchor="middle">survives restart</text>
+
+        <!-- worker -->
+        <line class="ln" x1="535" y1="156" x2="535" y2="192" marker-end="url(#ar5)"/>
+        <text class="svg-mono-s svg-faint" x="543" y="178">XREADGROUP</text>
+        <rect class="box" x="452" y="198" width="166" height="54" rx="3"/>
+        <text class="svg-mono-s svg-ink" x="535" y="220" text-anchor="middle">worker thread</text>
+        <text class="svg-mono-s svg-soft" x="535" y="238" text-anchor="middle">batch INSERT + rollup</text>
+
+        <!-- oracle -->
+        <line class="ln" x1="618" y1="225" x2="668" y2="225" marker-end="url(#ar5)"/>
+        <rect class="box" x="674" y="203" width="90" height="44" rx="3"/>
+        <text class="svg-mono-s svg-ink" x="719" y="230" text-anchor="middle">Oracle</text>
+
+        <!-- ack -->
+        <path class="ln-dash" d="M 452 225 L 420 225 L 420 170 L 594 170 L 594 156" marker-end="url(#ar5)"/>
+        <text class="svg-mono-s svg-faint" x="507" y="164" text-anchor="middle">XACK — only after the write lands</text>
+
+        <text class="svg-mono-s svg-ink" x="16" y="290">Measured: 49,568 events left the process in 664 round trips — 75 events per call.</text>
+        <text class="svg-mono-s svg-faint" x="16" y="308">0 dropped · 100% persisted · consumer lag 0</text>
+      </svg>
+    </div>
+    <figcaption>
+      The user's thread crosses the dashed line once, to do a <span class="m">offer()</span> that
+      cannot block. <b>Everything to the right happens after the redirect has already been
+      sent.</b>
+    </figcaption>
+  </figure>
+
+  <div class="col">
+    <h3>Why not skip the queue and call Redis directly?</h3>
+    <p>
+      Fair question — Redis is fast, a <span class="m">XADD</span> takes well under a millisecond.
+      But it re-creates in miniature the exact coupling we're removing:
+    </p>
+    <ul>
+      <li>A Redis hiccup — a slow save, a network blip, a failover — becomes redirect latency
+        immediately, for every user.</li>
+      <li>Per-event calls don't amortise. 600 redirects/second = 600 round trips. One flush every
+        50ms = 20 round trips, each carrying a batch. <b>Measured: 75 events per call.</b></li>
+    </ul>
+    <p>
+      The principle: <b>work on the hot path should be bounded by your own CPU, not by another
+      machine's willingness to answer.</b>
+    </p>
+
+    <h3>At-least-once, and why you need idempotency</h3>
+    <p>
+      Notice the <span class="m">XACK</span> happens <em>after</em> the database write. If the
+      worker crashes in between, those entries stay in the pending list and get redelivered — so
+      they may be written twice.
+    </p>
+    <p>
+      That's the correct trade (the alternative loses data on every crash), but it means the
+      consumer must recognise work it has already done. The solution is one column:
+    </p>
+  </div>
+
+<pre><span class="k">ALTER TABLE</span> click_event <span class="k">ADD</span> (stream_id VARCHAR2(64));
+<span class="k">CREATE UNIQUE INDEX</span> uq_click_event_stream_id <span class="k">ON</span> click_event (stream_id);</pre>
+
+  <div class="col">
+    <p>
+      The stream entry ID is stable across redelivery, so storing it makes "did I already write
+      this?" a question the database answers for free. A duplicate hits the unique constraint and
+      is skipped.
+    </p>
+  </div>
+
+  <div class="note warn col">
+    <span class="note-label">Two bugs worth remembering</span>
+    <p>
+      Both of these broke the pipeline <em>completely</em> while every request-path dashboard
+      stayed green — which is the real cost of decoupling.
+    </p>
+    <p style="margin-top:.8em">
+      <b>1. A blocking command needs its own connection.</b>
+      <span class="m">XREADGROUP … BLOCK 2000</span> deliberately waits 2 seconds. The Redis client
+      timeout was 500ms. Every single read died with a timeout before it could return. Blocking
+      and non-blocking work cannot share a connection pool — they want opposite timeouts.
+    </p>
+    <p style="margin-top:.8em">
+      <b>2. A consumer must be able to rebuild what it consumes from.</b> A stray
+      <span class="m">FLUSHALL</span> destroyed the consumer group; the worker logged
+      <span class="m">NOGROUP</span> forever and never consumed again. The stream grew to 97,371
+      entries in silence. Not just operator error — a failover to an empty replica does the same.
+    </p>
+  </div>
+
+  <div class="note col">
+    <span class="note-label">Measured</span>
+    <p>
+      p99 <b>324ms → 51ms</b>. Throughput <b>513 → 2,421</b> requests/second. Sync writes on the
+      hot path: <b>0</b>. And after the <span class="m">NOGROUP</span> fix, the worker drained the
+      97,371-event backlog with <b>0 duplicates</b>.
+    </p>
+  </div>
+
+  <div class="where">
+    <h4>In your repo</h4>
+    <ul>
+      <li><span class="m">analytics/ClickEventQueue.java</span> — the bounded queue, offer vs put</li>
+      <li><span class="m">analytics/ClickStreamPublisher.java</span> — the flusher thread, batching, shutdown drain</li>
+      <li><span class="m">analytics/ClickAnalyticsWorker.java</span> — consumer group, batch insert, crash recovery</li>
+      <li><span class="m">config/RedisConfig.java</span> — the two connection factories and why</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section class="part" id="p6">
+  <div class="part-head">
+    <span class="part-num">Part 07</span>
+    <h2>Indexes and rollups</h2>
+  </div>
+
+  <div class="col">
+    <h3>What an index actually is</h3>
+    <p>
+      Without an index, finding rows means reading <em>every</em> row and checking each one. On
+      235,962 click events that's 235,962 checks to answer one question.
+    </p>
+    <p>
+      An index is <b>a sorted copy of some columns, plus a pointer back to the full row</b>.
+      Because it's sorted, the database can jump straight to where the value must be rather than
+      scanning — the same reason you can find a word in a dictionary without reading it
+      cover to cover.
+    </p>
+    <p>The cost, which is why you don't index everything:</p>
+    <ul>
+      <li>It takes disk space.</li>
+      <li><b>Every insert, update and delete must maintain it.</b> Five indexes on a table means
+        every write does six writes.</li>
+    </ul>
+    <p>
+      This is why <span class="m">click_event</span> has exactly two indexes here, and why
+      <span class="m">long_url</span> has none — nothing ever searches by it.
+    </p>
+
+    <h3>Composite indexes: order is not cosmetic</h3>
+    <p>
+      An index on two columns is sorted by the first, and then by the second <em>within</em> each
+      value of the first. Like a phone book sorted by (surname, then first name).
+    </p>
+    <p>
+      The query we care about is <em>"all clicks for link 541, between two dates"</em>. Here's why
+      the order decides whether the index can serve it:
+    </p>
+  </div>
+
+  <figure>
+    <div class="fig-frame">
+      <svg viewBox="0 0 780 300" role="img" aria-label="Two composite indexes compared: link_id first groups a link's rows into one contiguous block, while occurred_at first scatters them across the index.">
+        <!-- LEFT -->
+        <text class="svg-mono svg-ink" x="16" y="24">(link_id, occurred_at) — correct</text>
+
+        <g>
+          <rect class="box" x="16" y="42" width="330" height="22"/>
+          <text class="svg-mono-s svg-soft" x="26" y="58">539 · Aug 03</text>
+          <rect class="box" x="16" y="64" width="330" height="22"/>
+          <text class="svg-mono-s svg-soft" x="26" y="80">540 · Aug 01</text>
+
+          <rect class="box-accent" x="16" y="86" width="330" height="22"/>
+          <text class="svg-mono-s svg-ink" x="26" y="102">541 · Aug 01</text>
+          <rect class="box-accent" x="16" y="108" width="330" height="22"/>
+          <text class="svg-mono-s svg-ink" x="26" y="124">541 · Aug 02</text>
+          <rect class="box-accent" x="16" y="130" width="330" height="22"/>
+          <text class="svg-mono-s svg-ink" x="26" y="146">541 · Aug 03</text>
+          <rect class="box-accent" x="16" y="152" width="330" height="22"/>
+          <text class="svg-mono-s svg-ink" x="26" y="168">541 · Aug 04</text>
+
+          <rect class="box" x="16" y="174" width="330" height="22"/>
+          <text class="svg-mono-s svg-soft" x="26" y="190">542 · Aug 01</text>
+          <rect class="box" x="16" y="196" width="330" height="22"/>
+          <text class="svg-mono-s svg-soft" x="26" y="212">542 · Aug 02</text>
+        </g>
+
+        <path class="ln-accent" d="M 352 86 L 362 86 L 362 174 L 352 174"/>
+        <text class="svg-mono-s t-accent" x="368" y="126">one</text>
+        <text class="svg-mono-s t-accent" x="368" y="142">contiguous</text>
+        <text class="svg-mono-s t-accent" x="368" y="158">run</text>
+
+        <text class="svg-mono-s t-accent" x="16" y="248">Jump to the first 541 row, read forward, stop. </text>
+        <text class="svg-mono-s svg-faint" x="16" y="266">INDEX RANGE SCAN · cost 3</text>
+
+        <!-- RIGHT -->
+        <text class="svg-mono svg-ink" x="440" y="24">(occurred_at, link_id) — reversed</text>
+
+        <g>
+          <rect class="box" x="440" y="42" width="240" height="22"/>
+          <text class="svg-mono-s svg-soft" x="450" y="58">Aug 01 · 540</text>
+          <rect class="box-warn" x="440" y="64" width="240" height="22"/>
+          <text class="svg-mono-s svg-ink" x="450" y="80">Aug 01 · 541</text>
+          <rect class="box" x="440" y="86" width="240" height="22"/>
+          <text class="svg-mono-s svg-soft" x="450" y="102">Aug 01 · 542</text>
+          <rect class="box" x="440" y="108" width="240" height="22"/>
+          <text class="svg-mono-s svg-soft" x="450" y="124">Aug 02 · 539</text>
+          <rect class="box-warn" x="440" y="130" width="240" height="22"/>
+          <text class="svg-mono-s svg-ink" x="450" y="146">Aug 02 · 541</text>
+          <rect class="box" x="440" y="152" width="240" height="22"/>
+          <text class="svg-mono-s svg-soft" x="450" y="168">Aug 02 · 542</text>
+          <rect class="box" x="440" y="174" width="240" height="22"/>
+          <text class="svg-mono-s svg-soft" x="450" y="190">Aug 03 · 540</text>
+          <rect class="box-warn" x="440" y="196" width="240" height="22"/>
+          <text class="svg-mono-s svg-ink" x="450" y="212">Aug 03 · 541</text>
+        </g>
+
+        <path class="ln-warn" d="M 686 64 L 696 64 L 696 74 L 686 74"/>
+        <path class="ln-warn" d="M 686 130 L 696 130 L 696 140 L 686 140"/>
+        <path class="ln-warn" d="M 686 196 L 696 196 L 696 206 L 686 206"/>
+        <text class="svg-mono-s t-warn" x="704" y="126">scattered</text>
+
+        <text class="svg-mono-s t-warn" x="440" y="248">Every day in the range must be read to find 541.</text>
+        <text class="svg-mono-s svg-faint" x="440" y="266">No index at all: TABLE ACCESS FULL · cost 889</text>
+      </svg>
+    </div>
+    <figcaption>
+      The rows you want form <b>one contiguous run</b> only when the equality column comes first.
+      General rule: <b>equality predicates before range predicates.</b>
+    </figcaption>
+  </figure>
+
+  <div class="col">
+    <p>
+      The measured plans on 235,962 rows: correct index cost <b>3</b>, no index cost <b>889</b> —
+      the right index is 296× cheaper. You can check this yourself on any table:
+    </p>
+  </div>
+
+<pre><span class="k">EXPLAIN PLAN FOR</span> <span class="c">&lt;your query&gt;</span>;
+<span class="k">SELECT</span> * <span class="k">FROM</span> TABLE(DBMS_XPLAN.DISPLAY);</pre>
+
+  <div class="col">
+    <p>
+      If you see <span class="m">TABLE ACCESS FULL</span> on a big table in a query that runs
+      often, that's your answer. This single skill will make you look competent at work faster
+      than almost anything else on this page.
+    </p>
+
+    <h3>Rollups: pre-computing the answer</h3>
+    <p>
+      "How many clicks did this link get in July?" answered from raw events means reading every
+      matching event and counting. It works — and it gets slower every single day the product
+      succeeds.
+    </p>
+    <p>
+      So keep a second, tiny table holding one row per link per day, and have the worker increment
+      it as it writes events. The stats query then reads at most 31 rows for a month, regardless
+      of whether that month had 100 clicks or 100 million.
+    </p>
+  </div>
+
+  <div class="table-scroll">
+    <table>
+      <caption>Same question, same answer — a link with 97,371 clicks</caption>
+      <thead>
+        <tr><th>&nbsp;</th><th class="num">Logical reads</th><th class="num">Elapsed</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><span class="m">link_daily_stat</span> (rollup)</td><td class="num good">3</td><td class="num">0.01s</td></tr>
+        <tr><td><span class="m">click_event</span> (raw GROUP BY)</td><td class="num bad">3,220</td><td class="num">0.08s</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="col">
+    <p>
+      1,073× fewer block reads. But the ratio isn't the point — <b>the shape is</b>. The rollup
+      stays at 3 reads forever; the raw query grows linearly with clicks. One of those designs has
+      a future.
+    </p>
+  </div>
+
+  <div class="where">
+    <h4>In your repo</h4>
+    <ul>
+      <li><span class="m">db/migration/V4__click_analytics.sql</span> — the rollup table and the dedupe index</li>
+      <li><span class="m">mapper/LinkDailyStatMapper.xml</span> — the <span class="m">MERGE</span> upsert</li>
+      <li><span class="m">web/LinkStatsController.java</span> — reads the rollup, never the raw events</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section class="part" id="p7">
+  <div class="part-head">
+    <span class="part-num">Part 08</span>
+    <h2>The method, so you can do this again</h2>
+  </div>
+
+  <div class="col">
+    <p>
+      The specific techniques matter less than the loop that produced them. Every improvement in
+      this project came out of the same five steps:
+    </p>
+  </div>
+
+  <div class="table-scroll">
+    <table>
+      <caption>The loop</caption>
+      <thead>
+        <tr><th style="width:2.5em">&nbsp;</th><th>Step</th><th>What it looked like here</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="num">1</td>
+          <td><b>Build the obvious version</b></td>
+          <td>Straight CRUD, no cache, sync writes. Don't optimise yet.</td>
+        </tr>
+        <tr>
+          <td class="num">2</td>
+          <td><b>Measure it before you change it</b></td>
+          <td>p99 324ms, 513 req/s, 16,074 queries. Without this number, everything after is guesswork.</td>
+        </tr>
+        <tr>
+          <td class="num">3</td>
+          <td><b>Find what the user is waiting for</b></td>
+          <td>Draw the request. Two Oracle round trips, one of them for a dashboard.</td>
+        </tr>
+        <tr>
+          <td class="num">4</td>
+          <td><b>Remove work, don't speed it up</b></td>
+          <td>Cache the read. Queue the write. Reject impossible codes in RAM.</td>
+        </tr>
+        <tr>
+          <td class="num">5</td>
+          <td><b>Measure again, and try to break it</b></td>
+          <td>Attack it. Kill Redis. Kill the worker. This is where the real bugs were.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="col">
+    <p>
+      Step 5 is the one people skip, and it found every genuinely interesting bug in this project:
+    </p>
+    <ul>
+      <li>the flood attack that negative caching didn't touch,</li>
+      <li>the <span class="m">NOGROUP</span> failure that silently stopped all analytics,</li>
+      <li>and this one, which is the best lesson in the whole build ↓</li>
+    </ul>
+
+    <h3>"Fail open" was not enough</h3>
+    <p>
+      Every Redis call was wrapped in a try/catch that fell through to the database. That looks
+      like a complete answer to "what if Redis dies?"
+    </p>
+    <p>
+      Then I actually stopped Redis. Redirects returned a <b>correct 302 — in 120 seconds each</b>.
+    </p>
+    <p>Catching the exception did nothing about the time spent waiting to throw it. Three things were missing:</p>
+    <ul>
+      <li><b>A command timeout is not a connect timeout.</b> The 500ms command timeout never
+        applied, because there was no connection to send a command on. Command timeouts bound how
+        long a <em>healthy</em> server may take to answer; only a connect timeout bounds how long
+        an <em>unreachable</em> one takes to fail.</li>
+      <li><b>The connection pool waited forever.</b> Its default <span class="m">max-wait</span>
+        is −1.</li>
+      <li><b>200ms × every request is still an outage.</b> So: a circuit breaker. After 5
+        consecutive failures, stop calling Redis for 5 seconds and go straight to the database.</li>
+    </ul>
+    <p>
+      A timeout bounds one call. <b>A circuit breaker bounds the cost of a persistent failure.</b>
+      Result: 120 seconds → 6 milliseconds, with correct 404s and creates throughout, and automatic
+      recovery when Redis came back.
+    </p>
+  </div>
+
+  <div class="note col">
+    <span class="note-label">The habit worth stealing</span>
+    <p>
+      Every claim in this project is attached to a number that was measured, not estimated. When
+      you say "this is faster", the follow-up question is always <em>how much, measured how?</em>
+      Being the person who has that answer ready is most of what separates a senior engineer from
+      a confident one.
+    </p>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section class="part" id="p8">
+  <div class="part-head">
+    <span class="part-num">Part 09</span>
+    <h2>Glossary &amp; where everything lives</h2>
+  </div>
+
+  <div class="col">
+    <h4>Terms you can now use correctly</h4>
+  </div>
+
+  <dl class="glossary">
+    <dt>hot path</dt>
+    <dd>Code that runs on every request. Every millisecond here is multiplied by your traffic.</dd>
+
+    <dt>p99</dt>
+    <dd>The latency 99% of requests come in under. Averages hide the users having a bad time; percentiles don't.</dd>
+
+    <dt>cache-aside</dt>
+    <dd>Check cache → on miss read the database → write the result back into the cache. Your code manages it; the database doesn't know it exists.</dd>
+
+    <dt>TTL</dt>
+    <dd>Time to live. How long a cached entry survives before deleting itself. Your safety net for invalidations you forgot to write.</dd>
+
+    <dt>negative caching</dt>
+    <dd>Caching the fact that something does <em>not</em> exist, so repeated misses stop reaching the database.</dd>
+
+    <dt>cache stampede</dt>
+    <dd>A hot key expires and every concurrent request misses at once, all querying the database for the same row.</dd>
+
+    <dt>cache penetration</dt>
+    <dd>Requests for keys that don't exist, passing straight through the cache to the database.</dd>
+
+    <dt>Bloom filter</dt>
+    <dd>A compact structure answering "definitely not present" or "maybe present". Never gives a false negative — which is what makes it safe here.</dd>
+
+    <dt>idempotent</dt>
+    <dd>Safe to do twice. Essential whenever delivery is at-least-once.</dd>
+
+    <dt>at-least-once</dt>
+    <dd>A message may be delivered more than once but never lost. The alternative loses data on every crash.</dd>
+
+    <dt>consumer group</dt>
+    <dd>Redis Streams feature: splits work across workers, tracks progress server-side, and remembers unacknowledged entries.</dd>
+
+    <dt>backpressure</dt>
+    <dd>What a system does when it can't keep up. Here: drop events and count them, rather than block the caller.</dd>
+
+    <dt>circuit breaker</dt>
+    <dd>After repeated failures, stop calling a dependency for a while. Bounds the cost of a persistent outage rather than a single call.</dd>
+
+    <dt>rollup</dt>
+    <dd>A pre-aggregated summary table, so queries cost the size of the question rather than the size of the data.</dd>
+  </dl>
+
+  <div class="col">
+    <h3>Reading order for the code</h3>
+    <p>Start at the hot path and follow it outward — it's about 40 lines before it gets interesting.</p>
+    <ol>
+      <li><span class="m">web/RedirectController.java</span> — begin here. This is the whole product.</li>
+      <li><span class="m">service/LinkService.java</span> → <span class="m">resolveForRedirect()</span> — the three-layer lookup: filter, cache, database.</li>
+      <li><span class="m">cache/LinkCache.java</span> — every caching decision, with the reasoning in comments.</li>
+      <li><span class="m">codec/IdScrambler.java</span> — the collision-freedom argument.</li>
+      <li><span class="m">analytics/</span> — the three classes, in the order the data flows through them.</li>
+      <li><span class="m">db/migration/</span> — read V1 → V4 in order; they narrate the whole build.</li>
+    </ol>
+    <p>
+      The comments in those files are written to explain <em>why</em>, not what. If a decision
+      looks arbitrary, the comment above it usually says which alternative was rejected and what
+      it would have cost.
+    </p>
+  </div>
+
+  <div class="note col">
+    <span class="note-label">Try this next</span>
+    <p>
+      The fastest way to make this stick: <b>break it on purpose.</b> Set
+      <span class="m">app.filter.enabled: false</span> and re-run the flood test. Set
+      <span class="m">app.code-generator: random</span> and re-run the collision test. Stop the
+      Redis container mid-load-test. Each one turns a paragraph here into something you've seen
+      happen.
+    </p>
+  </div>
+</section>
+
+<footer class="end">
+  <p>
+    Every number in this document was measured on one laptop — Oracle Free 23ai and Redis 7 in
+    Docker, k6 as the load generator, 50 concurrent users. Absolute values include loopback
+    overhead; the comparisons are what matter, and each phase was measured identically.
+  </p>
+</footer>
+
+</div>

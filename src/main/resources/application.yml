@@ -1,0 +1,141 @@
+server:
+  port: 8080
+  # The redirect path is the hot path; keep Tomcat from being the bottleneck we accidentally
+  # measure in Phase 5.
+  tomcat:
+    threads:
+      max: 200
+      min-spare: 20
+
+spring:
+  application:
+    name: url-shortener
+
+  datasource:
+    url: jdbc:oracle:thin:@//localhost:1521/FREEPDB1
+    username: shortener
+    password: shortener
+    driver-class-name: oracle.jdbc.OracleDriver
+    hikari:
+      # Pinned deliberately, not left to the default. Phase 1's baseline is only meaningful
+      # if the pool size is a known constant across every later phase.
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 3000
+      pool-name: shortener-pool
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 500ms
+      lettuce:
+        pool:
+          enabled: true
+          max-active: 32
+          max-idle: 16
+          min-idle: 4
+          # Bound the wait for a pooled connection. The commons-pool2 default is -1, i.e.
+          # block forever — so when Redis is unreachable, request threads queue on the pool
+          # indefinitely instead of failing fast and falling through to the database.
+          max-wait: 100ms
+
+app:
+  # Used to build the shortUrl in create responses.
+  base-url: http://localhost:8080
+  # Phase 1 = "random", Phase 2 = "sequence". Kept as a property so the concurrency test can
+  # run the identical workload against both generators — the improvement is measured, not
+  # asserted. See CodeCollisionConcurrencyTest.
+  code-generator: sequence
+  code-length: 7
+
+  cache:
+    # Long enough that a hot link is effectively always served from memory; short enough
+    # that anything edited outside the API heals on its own. TTL is the safety net for
+    # every invalidation nobody remembered to write.
+    ttl: 1h
+    # Much shorter, because a code that does not exist now may exist in a moment. A long
+    # negative TTL turns a freshly created link into a 404 for its first minute.
+    negative-ttl: 60s
+    # A deadlock fuse, not a coordination timeout: longer than a DB read, shorter than
+    # anyone's patience.
+    lock-ttl: 200ms
+    # Losing the load race must never mean failing — after this, query the DB yourself.
+    stampede-max-wait: 300ms
+    stampede-poll-interval: 20ms
+
+  filter:
+    # Bloom filter over every existing code. Answers "definitely not here" from memory, with
+    # no network call — the only thing that stops a flood of DISTINCT random codes, which
+    # negative caching cannot help with because nothing is ever requested twice.
+    enabled: true
+    # 1M codes at 1% false positives is roughly 1.2 MB and 7 hash probes. Raise this before
+    # the table outgrows it: past the expected count the false-positive rate degrades
+    # silently, and a filter nobody re-sized is a filter that quietly stopped working.
+    expected-codes: 1000000
+    false-positive-rate: 0.01
+
+  analytics:
+    # Bounded on purpose. When it fills, events are DROPPED rather than the redirect being
+    # made to wait — analytics are lossy by design, redirects are not. 100k events is a few
+    # MB and roughly three minutes of headroom at 600 clicks/second.
+    queue-capacity: 100000
+    flush-batch-size: 500
+    flush-interval-ms: 50
+    stream-key: clicks
+    group: analytics
+    read-batch-size: 500
+    block-timeout-ms: 2000
+    # The stream is a buffer, not storage — Oracle is the record of truth. Without a cap it
+    # is a memory leak with extra steps.
+    max-stream-length: 1000000
+    # How long an unacknowledged entry must sit before another consumer may claim it.
+    # Too low and healthy-but-slow consumers get their work stolen mid-batch.
+    reclaim-idle-ms: 30000
+    worker:
+      # In-process by default so the pipeline is easy to watch end to end. Set to false and
+      # run a second instance with only the worker enabled to see the real separation —
+      # either way the work is off the request thread, which is the actual constraint.
+      enabled: true
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.urlshortener.domain
+  configuration:
+    map-underscore-to-camel-case: true
+    # Without this, MyBatis binds a null parameter as JDBC type OTHER (1111) and Oracle
+    # rejects it outright: "ORA-17004: Invalid column type: 1111". Most databases shrug at
+    # OTHER; Oracle does not. Any nullable column bound from a Java object needs this, so it
+    # belongs in the global config rather than as a jdbcType on every individual parameter.
+    #
+    # Two traps in this one line:
+    #   1. The quotes are load-bearing. YAML parses a bare NULL as an actual null value, so
+    #      `jdbc-type-for-null: NULL` binds the property to nothing and is silently ignored —
+    #      leaving you staring at the exact ORA-17004 you thought you had just fixed.
+    #   2. VARCHAR rather than NULL as the value. Oracle's driver accepts
+    #      setNull(i, Types.VARCHAR) against a column of any type, which is what we need.
+    jdbc-type-for-null: "VARCHAR"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+  health:
+    redis:
+      enabled: true
+    db:
+      enabled: true
+
+logging:
+  level:
+    com.urlshortener: DEBUG

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.urlshortener.mapper.ClickEventMapper">
+
+    <!--
+      The sequence is called inline in the VALUES clause rather than via <selectKey>.
+      That matters for Phase 4: a selectKey issues its own SELECT before every insert, which
+      forces MyBatis to flush the JDBC batch on each row and quietly reduces
+      ExecutorType.BATCH to one round trip per event — precisely the cost it exists to avoid.
+
+      Nothing needs the generated id back, so there is no reason to ask for it.
+    -->
+    <insert id="insert" parameterType="com.urlshortener.domain.ClickEvent">
+        INSERT INTO click_event
+            (id, link_id, code, occurred_at, ip_hash, user_agent, referer, stream_id)
+        VALUES (click_event_seq.NEXTVAL, #{linkId}, #{code},
+                <choose>
+                    <when test="occurredAt != null">#{occurredAt}</when>
+                    <otherwise>SYSTIMESTAMP</otherwise>
+                </choose>,
+                #{ipHash}, #{userAgent}, #{referer}, #{streamId})
+    </insert>
+
+    <!--
+      The query IX_CLICK_EVENT_LINK_TIME exists for. Both predicates are on the leading
+      columns in order, so Oracle can range-scan the index instead of scanning the table.
+    -->
+    <select id="countByDay" resultType="java.util.Map">
+        SELECT TRUNC(occurred_at) AS day, COUNT(*) AS clicks
+        FROM click_event
+        WHERE link_id = #{linkId}
+          AND occurred_at &gt;= #{from}
+          AND occurred_at &lt; #{to}
+        GROUP BY TRUNC(occurred_at)
+        ORDER BY day
+    </select>
+
+    <select id="countByLinkId" resultType="long">
+        SELECT COUNT(*) FROM click_event WHERE link_id = #{linkId}
+    </select>
+
+    <select id="countAll" resultType="long">
+        SELECT COUNT(*) FROM click_event
+    </select>
+
+</mapper>

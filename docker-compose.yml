@@ -1,0 +1,50 @@
+name: url-shortener
+
+services:
+  oracle:
+    # "faststart" ships a pre-built database inside the image: first boot is ~30s instead
+    # of the ~10min a normal Oracle image spends creating the database on your disk.
+    image: gvenzl/oracle-free:23-slim-faststart
+    container_name: shortener-oracle
+    environment:
+      ORACLE_PASSWORD: oracle          # SYS / SYSTEM password
+      APP_USER: shortener              # the image creates this user in FREEPDB1 for us
+      APP_USER_PASSWORD: shortener
+    ports:
+      - "1521:1521"
+    # Oracle uses shared memory heavily; the Docker default of 64MB makes it crawl.
+    shm_size: 1gb
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+    healthcheck:
+      # Ships with the gvenzl image. Reports healthy only once the PDB is open.
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  redis:
+    image: redis:7-alpine
+    container_name: shortener-redis
+    command:
+      - redis-server
+      # AOF on: Phase 4 puts the click stream in Redis, and we want to be able to prove
+      # that killing the container does not lose acknowledged events.
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  oracle-data:
+  redis-data:
